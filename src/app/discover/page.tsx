@@ -180,31 +180,34 @@ const MOCK_PROJECTS: ProjectData[] = [
 
 // ── Sub-components ─────────────────────────────────────────────────────────
 
-function FilterBar({ hasIdea, setHasIdea, category, setCategory }: {
+function FilterBar({ hasIdea, setHasIdea, category, setCategory, showFilters }: {
   hasIdea: boolean | null; setHasIdea: (v: boolean | null) => void;
   category: string; setCategory: (v: string) => void;
+  showFilters: boolean;
 }) {
+  if (!showFilters) return null;
   return (
-    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-2">
-      {/* Idea filters */}
-      {[{ val: null, label: "All" }, { val: true, label: "💡 Idea" }, { val: false, label: "🔍 No idea" }].map((opt) => (
-        <button key={String(opt.val)} onClick={() => setHasIdea(opt.val as boolean | null)}
-          className={`flex-shrink-0 text-[11px] tracking-[0.1em] uppercase px-3 py-1.5 rounded-full border transition-colors ${
-            hasIdea === opt.val ? "border-white/60 bg-white/10 text-white" : "border-white/15 text-white/40 hover:text-white/70 hover:border-white/30"
-          }`}>
-          {opt.label}
-        </button>
-      ))}
-      <div className="w-px bg-white/10 flex-shrink-0 mx-0.5" />
-      {/* Category chips */}
-      {CATEGORIES.filter(c => c.id !== "all").map((cat) => (
+    <div className="pb-3 animate-in slide-in-from-top-2 duration-200">
+      <div className="flex gap-1.5 mb-2">
+        {[{ val: null, label: "All" }, { val: true, label: "Has idea" }, { val: false, label: "Looking for idea" }].map((opt) => (
+          <button key={String(opt.val)} onClick={() => setHasIdea(opt.val as boolean | null)}
+            className={`flex-shrink-0 text-[11px] px-3 py-1.5 rounded-full transition-colors ${
+              hasIdea === opt.val ? "bg-white text-[#0a0a0a] font-semibold" : "bg-white/8 text-white/50 hover:bg-white/15"
+            }`}>
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+        {CATEGORIES.filter(c => c.id !== "all").map((cat) => (
           <button key={cat.id} onClick={() => setCategory(cat.id === category ? "all" : cat.id)}
-            className={`flex-shrink-0 text-[11px] tracking-[0.1em] uppercase px-3 py-1.5 rounded-full border transition-colors ${
-              category === cat.id ? "border-white/60 bg-white/10 text-white" : "border-white/15 text-white/40 hover:text-white/70 hover:border-white/30"
+            className={`flex-shrink-0 text-[11px] px-3 py-1.5 rounded-full transition-colors ${
+              category === cat.id ? "bg-white text-[#0a0a0a] font-semibold" : "bg-white/8 text-white/50 hover:bg-white/15"
             }`}>
             {cat.label}
           </button>
         ))}
+      </div>
     </div>
   );
 }
@@ -703,6 +706,8 @@ export default function DiscoverPage() {
   const [selectedProject, setSelectedProject] = useState<ProjectData | null>(null);
   const [dbProjects, setDbProjects] = useState<ProjectData[]>([]);
   const [dbEvents, setDbEvents] = useState<AnyEvent[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
+  const [matchName, setMatchName] = useState<string | null>(null);
 
   // Business state
   const [businessView, setBusinessView] = useState<BusinessView>("home");
@@ -769,7 +774,7 @@ export default function DiscoverPage() {
     setLastAction("pass");
     setLastUndoCard(cardStack[0] ?? null);
     setCardStack((prev) => prev.slice(1));
-    setTimeout(() => setLastAction(null), 800);
+    setTimeout(() => setLastAction(null), 600);
   }
 
   function handleConnect() {
@@ -786,8 +791,12 @@ export default function DiscoverPage() {
       addMatch(card);
     }
     setConnectCount((c) => c + 1);
+    setMatchName(card?.name ?? null);
     setCardStack((prev) => prev.slice(1));
-    setTimeout(() => setLastAction(null), 800);
+    setTimeout(() => {
+      setLastAction(null);
+      setMatchName(null);
+    }, 1800);
   }
 
   const isScrollTab = effectiveRole === "builder" && builderTab !== "Co-founders";
@@ -821,42 +830,94 @@ export default function DiscoverPage() {
       {effectiveRole === "builder" && (
         <>
           {/* Tabs */}
-          <div className="flex gap-2 px-5 pb-1 overflow-x-auto no-scrollbar">
-            {(["Co-founders", "Projects", "Events"] as BuilderTab[]).map((tab) => (
-              <button key={tab} onClick={() => setBuilderTab(tab)}
-                className={`flex-shrink-0 text-[11px] tracking-[0.15em] uppercase px-3.5 py-1.5 rounded-full border transition-colors ${builderTab === tab ? "border-white/60 text-white bg-white/10" : "border-white/15 text-white/40 hover:text-white/70 hover:border-white/30"}`}>
-                {tab}
+          <div className="flex items-center gap-2 px-5 pb-1">
+            <div className="flex gap-1.5 flex-1 overflow-x-auto no-scrollbar">
+              {(["Co-founders", "Projects", "Events"] as BuilderTab[]).map((tab) => (
+                <button key={tab} onClick={() => setBuilderTab(tab)}
+                  className={`flex-shrink-0 text-[11px] tracking-[0.1em] uppercase px-3.5 py-1.5 rounded-full transition-colors ${builderTab === tab ? "bg-white text-[#0a0a0a] font-semibold" : "text-white/40 hover:text-white/70"}`}>
+                  {tab}
+                </button>
+              ))}
+            </div>
+            {builderTab === "Co-founders" && (
+              <button
+                onClick={() => setShowFilters((v) => !v)}
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${showFilters ? "bg-white/15 text-white" : "text-white/40 hover:text-white/70"}`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+                  <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+                  <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+                  <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/>
+                  <line x1="17" y1="16" x2="23" y2="16"/>
+                </svg>
               </button>
-            ))}
+            )}
           </div>
-
-          {lastAction === "connect" && (
-            <div className="mx-6 mb-3 bg-green-500/10 border border-green-500/30 rounded-xl px-4 py-2.5 text-sm text-green-400 text-center animate-pulse">✓ Connected!</div>
-          )}
 
           <div className={`px-5 pt-1 ${isScrollTab ? "pb-4" : "flex-1 flex flex-col overflow-hidden"}`}>
             {builderTab === "Co-founders" && (
               <div className="flex flex-col h-full">
-                <FilterBar hasIdea={ideaFilter} setHasIdea={setIdeaFilter} category={categoryFilter} setCategory={setCategoryFilter} />
+                <FilterBar hasIdea={ideaFilter} setHasIdea={setIdeaFilter} category={categoryFilter} setCategory={setCategoryFilter} showFilters={showFilters} />
                 {cardStack.length === 0 && !currentCard ? (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center gap-4">
-                    <div className="text-4xl">🎉</div>
-                    <h2 className="text-xl font-bold tracking-tight">All caught up</h2>
-                    <p className="text-sm text-white/40">Try adjusting your filters or check back soon.</p>
+                  <div className="flex-1 flex flex-col items-center justify-center text-center gap-5 px-8">
+                    <div className="w-20 h-20 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-white/30">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold tracking-tight mb-2">You&apos;ve seen everyone</h2>
+                      <p className="text-sm text-white/40 leading-relaxed">New co-founders join every day. Check back soon or adjust your filters.</p>
+                    </div>
+                    {(ideaFilter !== null || categoryFilter !== "all") && (
+                      <button
+                        onClick={() => { setIdeaFilter(null); setCategoryFilter("all"); }}
+                        className="text-sm text-white/60 border border-white/15 rounded-full px-5 py-2 hover:bg-white/10 transition-colors"
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </div>
                 ) : currentCard ? (
                   <>
                     <div className="flex-1 min-h-0">
                       <SwipeCard key={currentCard.id} card={currentCard} onPass={handlePass} onConnect={handleConnect} onCardClick={() => setSelectedCard(currentCard)} />
                     </div>
-                    <div className="flex items-center justify-center gap-6 mt-3 flex-shrink-0">
-                      <button onClick={handlePass} className="w-13 h-13 w-[52px] h-[52px] rounded-full border border-white/20 flex items-center justify-center text-white/50 hover:border-red-400/60 hover:text-red-400 transition-colors text-xl">✕</button>
-                      {lastUndoCard && (
-                        <button onClick={handleUndo} className="w-[40px] h-[40px] rounded-full border border-white/15 flex items-center justify-center text-white/30 hover:text-white/60 hover:border-white/30 transition-colors text-sm">↩</button>
-                      )}
-                      <button onClick={handleConnect} className="w-[56px] h-[56px] rounded-full bg-white flex items-center justify-center text-[#0a0a0a] hover:bg-white/90 transition-colors text-xl">♥</button>
+                    {/* Tinder-style action buttons */}
+                    <div className="flex items-center justify-center gap-4 mt-3 flex-shrink-0">
+                      {/* Pass (X) */}
+                      <button
+                        onClick={handlePass}
+                        className="w-[54px] h-[54px] rounded-full border-2 border-red-400/40 flex items-center justify-center text-red-400 hover:border-red-400 hover:bg-red-400/10 hover:scale-105 active:scale-95 transition-all"
+                      >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                      </button>
+                      {/* Undo */}
+                      <button
+                        onClick={handleUndo}
+                        disabled={!lastUndoCard}
+                        className={`w-[40px] h-[40px] rounded-full border-2 flex items-center justify-center transition-all ${lastUndoCard ? "border-amber-400/40 text-amber-400 hover:border-amber-400 hover:bg-amber-400/10 hover:scale-105 active:scale-95" : "border-white/10 text-white/15 cursor-default"}`}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                        </svg>
+                      </button>
+                      {/* Connect (heart) */}
+                      <button
+                        onClick={handleConnect}
+                        className="w-[54px] h-[54px] rounded-full border-2 border-emerald-400/40 flex items-center justify-center text-emerald-400 hover:border-emerald-400 hover:bg-emerald-400/10 hover:scale-105 active:scale-95 transition-all"
+                      >
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                        </svg>
+                      </button>
                     </div>
-                    <p className="text-center text-[10px] text-white/20 mt-1.5 mb-1 tracking-[0.1em] uppercase flex-shrink-0">{cardStack.length} left · {connectCount} connected</p>
+                    <p className="text-center text-[10px] text-white/15 mt-1.5 mb-0.5 tracking-[0.1em] uppercase flex-shrink-0">
+                      {cardStack.length} remaining
+                    </p>
                   </>
                 ) : null}
               </div>
@@ -1027,67 +1088,109 @@ export default function DiscoverPage() {
         </div>
       )}
 
+      {/* Match animation overlay */}
+      {matchName && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="flex flex-col items-center gap-4 animate-in zoom-in-75 duration-500">
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center animate-pulse">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="white" stroke="none">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-white">It&apos;s a match!</h2>
+            <p className="text-sm text-white/60">You and <span className="text-white font-medium">{matchName}</span> liked each other</p>
+          </div>
+        </div>
+      )}
+
       {/* Profile detail modal */}
       {selectedCard && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center" onClick={() => setSelectedCard(null)}>
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
           <div
-            className="relative w-full max-w-lg bg-[#111] border border-white/12 rounded-t-3xl px-5 pt-5 pb-10 max-h-[85vh] overflow-y-auto"
+            className="relative w-full max-w-lg bg-[#111] border-t border-white/10 rounded-t-[28px] px-5 pt-4 pb-10 max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drag handle */}
-            <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-5" />
+            <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-6" />
 
-            {/* Header */}
-            <div className="flex items-start justify-between mb-4">
-              <span className="text-[10px] tracking-[0.25em] uppercase text-white/40 border border-white/15 rounded-full px-3 py-1">{selectedCard.type}</span>
-              <span className="text-[11px] text-white/40">📍 {selectedCard.location}</span>
+            {/* Avatar / initials */}
+            {selectedCard.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={selectedCard.avatarUrl} alt={selectedCard.name}
+                className="w-full aspect-[4/3] object-cover rounded-2xl mb-5" />
+            ) : (
+              <div className="w-full aspect-[4/3] rounded-2xl bg-gradient-to-br from-[#1a1a2e] via-[#16213e] to-[#0f3460] flex items-center justify-center mb-5">
+                <span className="text-6xl font-bold text-white/20">
+                  {selectedCard.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 mb-1">
+              <h2 className="text-[28px] font-bold tracking-tight">{selectedCard.name}</h2>
+            </div>
+            <div className="flex items-center gap-1.5 mb-4">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white/40">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span className="text-sm text-white/40">{selectedCard.location}</span>
+              <span className="text-white/15 mx-1">·</span>
+              <span className="text-sm text-white/40">{selectedCard.type}</span>
             </div>
 
-            <h2 className="text-2xl font-bold tracking-tight mb-1">{selectedCard.name}</h2>
-            <p className="text-sm text-white/55 leading-relaxed mb-5">{selectedCard.tagline}</p>
+            <p className="text-[15px] text-white/60 leading-relaxed mb-6">{selectedCard.tagline}</p>
 
-            <div className="h-px bg-white/8 mb-5" />
+            {/* Hinge-style prompt cards */}
+            <div className="flex flex-col gap-3 mb-6">
+              <div className="bg-white/[0.04] border border-white/8 rounded-2xl px-4 py-4">
+                <p className="text-[10px] tracking-[0.15em] uppercase text-white/35 mb-2">Looking for</p>
+                <p className="text-[15px] font-medium text-white/85 leading-relaxed">{selectedCard.lookingFor}</p>
+              </div>
 
-            {/* Meta */}
-            <div className="flex gap-6 flex-wrap mb-5">
-              {selectedCard.meta.map(({ label, value }) => (
-                <div key={label} className="flex flex-col gap-0.5">
-                  <span className="text-[9px] tracking-[0.2em] uppercase text-white/35">{label}</span>
-                  <span className="text-[13px] font-medium text-white">{value}</span>
+              {selectedCard.meta.length > 0 && (
+                <div className="bg-white/[0.04] border border-white/8 rounded-2xl px-4 py-4">
+                  <p className="text-[10px] tracking-[0.15em] uppercase text-white/35 mb-3">Details</p>
+                  <div className="flex flex-wrap gap-x-8 gap-y-3">
+                    {selectedCard.meta.map(({ label, value }) => (
+                      <div key={label}>
+                        <span className="text-[10px] tracking-[0.12em] uppercase text-white/30 block">{label}</span>
+                        <span className="text-[14px] font-medium text-white/80">{value}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              ))}
+              )}
             </div>
 
             {/* Tags */}
-            <div className="flex flex-wrap gap-1.5 mb-5">
+            <div className="flex flex-wrap gap-2 mb-6">
               {selectedCard.tags.map((tag) => (
-                <span key={tag} className="text-[11px] text-white/70 border border-white/15 rounded-full px-2.5 py-0.5">{tag}</span>
+                <span key={tag} className="text-[12px] text-white/70 bg-white/[0.06] rounded-full px-3 py-1">{tag}</span>
               ))}
-            </div>
-
-            {/* Looking for */}
-            <div className="bg-white/[0.04] border border-white/8 rounded-xl px-3.5 py-3 mb-5">
-              <p className="text-[9px] tracking-[0.2em] uppercase text-white/35 mb-1">Looking for</p>
-              <p className="text-[13px] font-medium text-white/85">{selectedCard.lookingFor}</p>
             </div>
 
             {/* Contact */}
             {selectedCard.contact && (
-              <div className="bg-white/[0.04] border border-white/8 rounded-xl px-3.5 py-4 mb-6">
-                <p className="text-[9px] tracking-[0.2em] uppercase text-white/35 mb-3">Contact</p>
-                <div className="flex flex-col gap-2.5">
+              <div className="bg-white/[0.04] border border-white/8 rounded-2xl px-4 py-4 mb-6">
+                <p className="text-[10px] tracking-[0.15em] uppercase text-white/35 mb-3">Contact</p>
+                <div className="flex flex-col gap-3">
                   {selectedCard.contact.email && (
                     <a href={`mailto:${selectedCard.contact.email}`}
-                      className="flex items-center gap-2.5 text-sm text-white/80 hover:text-white transition-colors">
-                      <span className="text-base">✉️</span>
-                      <span className="font-mono text-[13px]">{selectedCard.contact.email}</span>
+                      className="flex items-center gap-3 text-sm text-white/70 hover:text-white transition-colors">
+                      <div className="w-8 h-8 rounded-full bg-white/8 flex items-center justify-center">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,14 2,6"/>
+                        </svg>
+                      </div>
+                      <span className="text-[13px]">{selectedCard.contact.email}</span>
                     </a>
                   )}
                   {selectedCard.contact.linkedin && (
                     <a href={`https://${selectedCard.contact.linkedin}`} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2.5 text-sm text-white/80 hover:text-white transition-colors">
-                      <span className="text-base">🔗</span>
+                      className="flex items-center gap-3 text-sm text-white/70 hover:text-white transition-colors">
+                      <div className="w-8 h-8 rounded-full bg-[#0A66C2]/20 flex items-center justify-center">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="#0A66C2"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                      </div>
                       <span className="text-[13px]">{selectedCard.contact.linkedin}</span>
                     </a>
                   )}
@@ -1098,12 +1201,12 @@ export default function DiscoverPage() {
             {/* Action buttons */}
             <div className="flex gap-3">
               <button onClick={() => { handlePass(); setSelectedCard(null); }}
-                className="flex-1 py-3.5 rounded-2xl border border-white/15 text-sm text-white/50 hover:border-red-400/50 hover:text-red-400 transition-colors">
-                Decline
+                className="flex-1 py-4 rounded-full border-2 border-red-400/30 text-sm font-semibold text-red-400 hover:bg-red-400/10 transition-colors">
+                Pass
               </button>
               <button onClick={() => { handleConnect(); setSelectedCard(null); }}
-                className="flex-1 py-3.5 rounded-2xl bg-white text-[#0a0a0a] text-sm font-semibold hover:bg-white/90 transition-colors">
-                Match ♥
+                className="flex-1 py-4 rounded-full bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-400 transition-colors">
+                Like
               </button>
             </div>
           </div>
